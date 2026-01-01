@@ -1,0 +1,7 @@
+{
+  "name": "AI Trivia Challenge",
+  "description": "A trivia game app featuring an AI host with a dynamic, user-chosen personality. Users can answer questions using their voice and get up-to-date trivia thanks to Google Search grounding.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

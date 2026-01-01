@@ -1,0 +1,103 @@
+<main class="min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 font-sans">
+    <div class="w-full max-w-2xl bg-slate-800/50 backdrop-blur-sm rounded-2xl shadow-2xl p-6 sm:p-8 ring-1 ring-white/10">
+
+        <header class="text-center border-b border-slate-700 pb-4 mb-6">
+            <h1 class="text-3xl sm:text-4xl font-bold text-cyan-400">AI Trivia Challenge</h1>
+            <p class="text-slate-400 mt-1">with your custom AI Host</p>
+        </header>
+
+        <div class="min-h-[400px] flex flex-col">
+            @switch (gameState()) {
+                @case ('setup') {
+                    <div class="flex flex-col items-center justify-center text-center flex-grow animate-fade-in">
+                        <h2 class="text-2xl font-semibold mb-4 text-white">Choose Your Host's Personality</h2>
+                        <div class="relative w-full max-w-xs">
+                            <select #personalitySelect (change)="hostPersonality.set(personalitySelect.value)" class="w-full appearance-none bg-slate-700 border border-slate-600 text-white py-3 px-4 pr-8 rounded-lg leading-tight focus:outline-none focus:bg-slate-600 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500 transition-all">
+                                @for (p of personalities; track p) {
+                                    <option [value]="p" [selected]="p === hostPersonality()">{{ p }}</option>
+                                }
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
+                                <i class="fa-solid fa-chevron-down text-xs"></i>
+                            </div>
+                        </div>
+                        <button (click)="startGame()" class="mt-8 bg-cyan-500 hover:bg-cyan-400 text-slate-900 font-bold py-3 px-8 rounded-full shadow-lg transform hover:scale-105 transition-all duration-300 ease-in-out">
+                            Start Game
+                        </button>
+                    </div>
+                }
+                @case ('loading') {
+                    <div class="flex flex-col items-center justify-center text-center flex-grow">
+                        <div class="animate-spin rounded-full h-16 w-16 border-b-4 border-cyan-400 mb-4"></div>
+                        <p class="text-slate-300 text-lg">{{ hostMessage() }}</p>
+                    </div>
+                }
+                 @case ('evaluating') {
+                    <div class="flex flex-col items-center justify-center text-center flex-grow">
+                        <div class="animate-spin rounded-full h-16 w-16 border-b-4 border-cyan-400 mb-4"></div>
+                        <p class="text-slate-300 text-lg">{{ hostMessage() }}</p>
+                        @if (userTranscript()) {
+                          <p class="mt-4 text-slate-400 italic">You said: "{{ userTranscript() }}"</p>
+                        }
+                    </div>
+                }
+                @case ('game_over') {
+                    <div class="flex flex-col items-center justify-center text-center flex-grow animate-fade-in">
+                        <h2 class="text-2xl font-semibold mb-2 text-white">Game Over!</h2>
+                        <p class="text-4xl font-bold my-4 text-cyan-400">{{ score() }} <span class="text-2xl text-slate-300">/ {{ MAX_ROUNDS }}</span></p>
+                        <p class="text-slate-300 text-lg mb-8 italic">"{{ hostMessage() }}"</p>
+                        <button (click)="resetGame()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-900 font-bold py-3 px-8 rounded-full shadow-lg transform hover:scale-105 transition-all duration-300 ease-in-out">
+                            Play Again
+                        </button>
+                    </div>
+                }
+                @default { <!-- question, listening, feedback -->
+                    <div class="flex flex-col justify-between flex-grow">
+                        <div class="flex justify-between items-center text-lg mb-4">
+                            <span class="font-bold text-slate-300">Round: <span class="text-white">{{ round() }} / {{ MAX_ROUNDS }}</span></span>
+                            <span class="font-bold text-slate-300">Score: <span class="text-yellow-400">{{ score() }}</span></span>
+                        </div>
+
+                        <div class="bg-slate-900/50 p-6 rounded-lg text-center flex-grow flex items-center justify-center min-h-[120px] mb-6 ring-1 ring-slate-700">
+                             <p class="text-xl sm:text-2xl font-medium leading-relaxed text-slate-200">
+                                {{ gameState() === 'feedback' || gameState() === 'listening' ? hostMessage() : currentQuestion()?.question }}
+                            </p>
+                        </div>
+
+                         @if (gameState() === 'feedback' && userTranscript()) {
+                            <p class="text-center text-slate-400 italic mb-6">You said: "{{ userTranscript() }}"</p>
+                        }
+                        
+                        <div class="flex items-center justify-center mb-6">
+                            @if (gameState() === 'question') {
+                                <button (click)="listenForAnswer()" class="bg-green-500 hover:bg-green-400 text-white rounded-full h-24 w-24 flex items-center justify-center shadow-lg transform hover:scale-105 transition-all duration-300 ease-in-out">
+                                    <i class="fa-solid fa-microphone text-4xl"></i>
+                                </button>
+                            }
+                            @if (isListening()) {
+                                <button class="bg-red-500 text-white rounded-full h-24 w-24 flex items-center justify-center shadow-lg pulse-animation">
+                                    <i class="fa-solid fa-microphone text-4xl"></i>
+                                </button>
+                            }
+                        </div>
+                        
+                        @if (sources().length > 0) {
+                            <div class="mt-auto pt-4 border-t border-slate-700">
+                                <h3 class="text-sm font-semibold text-slate-400 mb-2">Sources:</h3>
+                                <ul class="flex flex-wrap gap-2">
+                                    @for (source of sources(); track $index) {
+                                        <li>
+                                            <a [href]="source.web.uri" target="_blank" rel="noopener noreferrer" class="text-xs bg-slate-700 hover:bg-slate-600 text-cyan-300 py-1 px-3 rounded-full transition-colors">
+                                                {{ source.web.title }} <i class="fa-solid fa-arrow-up-right-from-square text-[9px] ml-1"></i>
+                                            </a>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</main>
